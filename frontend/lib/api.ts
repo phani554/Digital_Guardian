@@ -1,5 +1,40 @@
 // API configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
+const API_TIMEOUT = 10000; // 10 second timeout
+
+/**
+ * Create an AbortController with timeout
+ */
+function createTimeoutController(timeoutMs: number = API_TIMEOUT): AbortController {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), timeoutMs);
+  return controller;
+}
+
+/**
+ * Safe fetch wrapper with timeout and error handling
+ */
+async function safeFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const controller = createTimeoutController();
+  
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.name === "AbortError") {
+        throw new Error("Request timeout - API server may be offline");
+      }
+      if (error.message.includes("fetch")) {
+        throw new Error("Network error - Unable to connect to API server");
+      }
+    }
+    throw error;
+  }
+}
 
 export interface AnalysisResponse {
   sector: string;
@@ -96,7 +131,7 @@ export async function analyzeByPlace(
     place
   )}&radius_km=${radiusKm}`;
 
-  const response = await fetch(url, {
+  const response = await safeFetch(url, {
     method: "GET",
     headers: {
       Accept: "application/json",
@@ -120,7 +155,7 @@ export async function analyzeByCoordinates(
 ): Promise<AnalysisResponse> {
   const url = `${API_BASE_URL}/api/analyze-area?lat=${lat}&lon=${lon}&radius_km=${radiusKm}`;
 
-  const response = await fetch(url, {
+  const response = await safeFetch(url, {
     method: "GET",
     headers: {
       Accept: "application/json",
@@ -189,13 +224,15 @@ export function apiResponseToForestRegion(
 }
 
 /**
- * Fetch health check
+ * Fetch health check with fast timeout
  */
 export async function checkApiHealth(): Promise<boolean> {
   try {
+    const controller = createTimeoutController(3000); // 3 second timeout for health check
     const response = await fetch(`${API_BASE_URL}/`, {
       method: "GET",
       headers: { Accept: "application/json" },
+      signal: controller.signal,
     });
     return response.ok;
   } catch {

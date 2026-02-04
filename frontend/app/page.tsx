@@ -11,20 +11,21 @@ import {
 } from "@/lib/api";
 import type { ForestRegion } from "@/types/forest";
 
-// Indian forest regions to analyze
+// Indian forest regions to analyze - using geocode-friendly names
 const REGIONS_TO_ANALYZE = [
-  "Sundarbans Reserve Forest",
-  "Gir Forest National Park",
-  "Western Ghats Karnataka",
-  "Jim Corbett National Park",
-  "Kaziranga National Park",
-  "Aarey Colony Mumbai",
+  "Sundarbans, West Bengal, India",
+  "Gir Forest, Gujarat, India",
+  "Coorg, Karnataka, India",
+  "Jim Corbett, Uttarakhand, India",
+  "Kaziranga, Assam, India",
+  "Aarey Forest, Mumbai, India",
 ];
 
 export default function Page() {
   const [regions, setRegions] = useState<ForestRegion[]>(mockForestRegions);
   const [loading, setLoading] = useState(true);
   const [apiConnected, setApiConnected] = useState(false);
+  const [loadedCount, setLoadedCount] = useState(0);
 
   useEffect(() => {
     async function loadData() {
@@ -39,21 +40,29 @@ export default function Page() {
       }
 
       try {
-        // Fetch live data for each region
+        // Fetch live data for each region in parallel for better performance
         const liveRegions: ForestRegion[] = [];
+        
+        const results = await Promise.allSettled(
+          REGIONS_TO_ANALYZE.map(async (place) => {
+            const response = await analyzeByPlace(place, 15);
+            return apiResponseToForestRegion(response);
+          })
+        );
 
-        for (const place of REGIONS_TO_ANALYZE) {
-          try {
-            const response = await analyzeByPlace(place, 10);
-            const regionData = apiResponseToForestRegion(response);
-            liveRegions.push(regionData as ForestRegion);
-          } catch (err) {
-            console.warn(`Failed to fetch ${place}:`, err);
+        results.forEach((result, index) => {
+          if (result.status === "fulfilled") {
+            liveRegions.push(result.value as ForestRegion);
+            setLoadedCount((prev) => prev + 1);
+          } else {
+            console.warn(`Failed to fetch ${REGIONS_TO_ANALYZE[index]}:`, result.reason);
           }
-        }
+        });
 
         if (liveRegions.length > 0) {
           setRegions(liveRegions);
+        } else {
+          console.log("No live data fetched, using mock data");
         }
       } catch (err) {
         console.error("Error fetching live data:", err);
@@ -73,7 +82,7 @@ export default function Page() {
           <p className="text-muted-foreground">Loading forest data...</p>
           <p className="text-sm text-muted-foreground">
             {apiConnected
-              ? "Fetching live satellite data"
+              ? `Fetching live satellite data (${loadedCount}/${REGIONS_TO_ANALYZE.length})`
               : "Connecting to API..."}
           </p>
         </div>
