@@ -1,14 +1,15 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import dynamic from "next/dynamic"
-import type { ForestRegion } from "@/types/forest"
+import type { ForestRegion, ForestRegionAnalysis } from "@/types/forest"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { ControlPanel } from "@/components/control-panel"
 import { ForestInfoPanel } from "@/components/forest-info-panel"
 import { SummaryStats } from "@/components/summary-stats"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useRegionAnalysis, useBackendHealth } from "@/hooks/use-region-analysis"
 
 // Dynamically import the map to avoid SSR issues with Leaflet
 const ForestMap = dynamic(
@@ -36,19 +37,48 @@ interface ForestDashboardProps {
 }
 
 export function ForestDashboard({ regions }: ForestDashboardProps) {
-  const [selectedRegion, setSelectedRegion] = useState<ForestRegion | null>(null)
+  const [regionsData, setRegionsData] = useState<ForestRegionAnalysis[]>(regions)
+  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null)
   const [selectedYear, setSelectedYear] = useState("2024-2025")
   const [selectedView, setSelectedView] = useState("health")
   const [visibleLayers, setVisibleLayers] = useState(["forest-regions", "state-boundaries"])
   const [isDarkMode, setIsDarkMode] = useState(false)
 
+  // API hooks
+  const { fetchAnalysis, isLoading, error } = useRegionAnalysis()
+  const { isOnline, checkHealth } = useBackendHealth()
+
+  // Check backend health on mount
+  useEffect(() => {
+    checkHealth()
+  }, [checkHealth])
+
+  const selectedRegion = selectedRegionId
+    ? regionsData.find((region) => region.id === selectedRegionId) ?? null
+    : null
+
   const handleThemeToggle = useCallback(() => {
     setIsDarkMode((prev) => !prev)
   }, [])
 
-  const handleRegionSelect = useCallback((region: ForestRegion) => {
-    setSelectedRegion(region)
-  }, [])
+  const handleRegionSelect = useCallback(async (region: ForestRegion) => {
+    setSelectedRegionId(region.id)
+    setRegionsData((prev) =>
+      prev.map((item) => (item.id === region.id ? { ...item, isLoading: true } : item))
+    )
+    
+    // Fetch live data from backend
+    const result = await fetchAnalysis(region)
+    if (result) {
+      setRegionsData((prev) =>
+        prev.map((item) => (item.id === region.id ? result : item))
+      )
+    } else {
+      setRegionsData((prev) =>
+        prev.map((item) => (item.id === region.id ? region : item))
+      )
+    }
+  }, [fetchAnalysis])
 
   const handleLayerToggle = useCallback((layer: string) => {
     setVisibleLayers((prev) =>
@@ -73,7 +103,7 @@ export function ForestDashboard({ regions }: ForestDashboardProps) {
         {/* Left Sidebar - Control Panel */}
         <div className="w-64 shrink-0 border-r border-border">
           <ControlPanel
-            regions={regions}
+            regions={regionsData}
             selectedRegion={selectedRegion}
             onRegionSelect={handleRegionSelect}
             visibleLayers={visibleLayers}
@@ -84,12 +114,12 @@ export function ForestDashboard({ regions }: ForestDashboardProps) {
         {/* Center - Map */}
         <div className="flex flex-1 flex-col overflow-hidden">
           {/* Summary Stats Bar */}
-          <SummaryStats regions={regions} />
+          <SummaryStats regions={regionsData} />
 
           {/* Map Area */}
           <div className="flex-1 p-3 min-h-0">
             <ForestMap
-              regions={regions}
+              regions={regionsData}
               selectedRegion={selectedRegion}
               onRegionSelect={handleRegionSelect}
               isDarkMode={isDarkMode}
@@ -100,7 +130,12 @@ export function ForestDashboard({ regions }: ForestDashboardProps) {
 
         {/* Right Sidebar - Info Panel */}
         <div className="w-80 shrink-0 border-l border-border">
-          <ForestInfoPanel region={selectedRegion} />
+          <ForestInfoPanel 
+            region={selectedRegion}
+            isLoading={isLoading}
+            error={error}
+            isBackendOnline={isOnline ?? false}
+          />
         </div>
       </div>
     </div>

@@ -32,6 +32,9 @@ from .services.climate_service import fetch_climate_baseline, compare_with_basel
 from .utils.bbox import calculate_bbox
 from .utils.health_score import compute_area_health_score
 
+import logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Digital Guardian API",
@@ -97,6 +100,8 @@ async def analyze_area(
     """
     Main endpoint for area environmental analysis.
     """
+    print(f"\n📡 [FRONTEND REQUEST] analyze-area called: lat={lat}, lon={lon}, place={place}, radius={radius_km}km", flush=True)
+    
     # Validate input
     if lat is None and lon is None and place is None:
         raise HTTPException(
@@ -208,6 +213,7 @@ async def analyze_area(
         "generated_at": datetime.utcnow().isoformat() + "Z"
     }
     
+    print(f"✅ [RESPONSE SENT] health_score={response['area_health_score']}, sector={response['sector']}", flush=True)
     return response
 
 
