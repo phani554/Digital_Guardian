@@ -1,0 +1,118 @@
+import type { ForestRegion } from "@/types/forest"
+
+export const mockForestRegions: ForestRegion[] = [
+  {
+    id: "sundarbans",
+    name: "Sundarbans Reserve Forest",
+    coordinates: [
+      [21.9, 88.5],
+      [21.9, 89.2],
+      [22.4, 89.2],
+      [22.4, 88.5],
+    ],
+    center: [22.15, 88.85],
+    healthScore: 82,
+    riskLevel: "Low",
+    weather: {
+      rainfall: "1,800 mm/year",
+      temperature: "28°C",
+    },
+    soilType: "Alluvial Deltaic",
+    vegetationIndex: 0.78,
+  },
+  {
+    id: "gir",
+    name: "Gir Forest National Park",
+    coordinates: [
+      [21.0, 70.5],
+      [21.0, 71.2],
+      [21.5, 71.2],
+      [21.5, 70.5],
+    ],
+    center: [21.25, 70.85],
+    healthScore: 65,
+    riskLevel: "Medium",
+    weather: {
+      rainfall: "850 mm/year",
+      temperature: "32°C",
+    },
+    soilType: "Black Cotton Soil",
+    vegetationIndex: 0.54,
+  },
+  {
+    id: "western-ghats",
+    name: "Western Ghats Reserve",
+    coordinates: [
+      [12.5, 75.0],
+      [12.5, 76.0],
+      [14.0, 76.0],
+      [14.0, 75.0],
+    ],
+    center: [13.25, 75.5],
+    healthScore: 88,
+    riskLevel: "Low",
+    weather: {
+      rainfall: "3,500 mm/year",
+      temperature: "24°C",
+    },
+    soilType: "Laterite",
+    vegetationIndex: 0.85,
+  },
+  {
+    id: "jim-corbett",
+    name: "Jim Corbett National Park",
+    coordinates: [
+      [29.3, 78.7],
+      [29.3, 79.2],
+      [29.7, 79.2],
+      [29.7, 78.7],
+    ],
+    center: [29.5, 78.95],
+    healthScore: 45,
+    riskLevel: "High",
+    weather: {
+      rainfall: "1,400 mm/year",
+      temperature: "30°C",
+    },
+    soilType: "Sandy Loam",
+    vegetationIndex: 0.42,
+  },
+  {
+    id: "kaziranga",
+    name: "Kaziranga National Park",
+    coordinates: [
+      [26.5, 93.0],
+      [26.5, 93.8],
+      [26.9, 93.8],
+      [26.9, 93.0],
+    ],
+    center: [26.7, 93.4],
+    healthScore: 72,
+    riskLevel: "Medium",
+    weather: {
+      rainfall: "2,200 mm/year",
+      temperature: "26°C",
+    },
+    soilType: "Alluvial",
+    vegetationIndex: 0.68,
+  },
+  {
+    id: "nagarhole",
+    name: "Nagarhole National Park",
+    coordinates: [
+      [11.8, 76.0],
+      [11.8, 76.5],
+      [12.3, 76.5],
+      [12.3, 76.0],
+    ],
+    center: [12.05, 76.25],
+    healthScore: 35,
+    riskLevel: "High",
+    weather: {
+      rainfall: "1,200 mm/year",
+      temperature: "34°C",
+    },
+    soilType: "Red Laterite",
+    vegetationIndex: 0.38,
+  },
+]
